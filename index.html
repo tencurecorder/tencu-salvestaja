@@ -26,6 +26,7 @@ h1{font-size:27px;letter-spacing:1px;margin:0 0 9px;font-weight:800}
 #record{width:100%;max-width:360px;padding:16px 12px;border:0;border-radius:4px;background:#171717;color:#fff;font-size:17px;font-weight:800;letter-spacing:.4px}
 #record:disabled{opacity:.42}
 .status{font-size:13px;min-height:18px;margin-top:12px;color:#333}
+.thanks{margin:38px 0 0;color:#16803c;font-size:clamp(34px,10vw,52px);font-weight:800;letter-spacing:1px}
 @media(min-width:520px){body{padding-top:28px}.languages{margin-bottom:36px}}
 </style>
 </head>
@@ -53,6 +54,7 @@ h1{font-size:27px;letter-spacing:1px;margin:0 0 9px;font-weight:800}
 
   <button id="record" type="button" disabled>SALVESTA SÕNA</button>
   <div class="status" id="status" aria-live="polite"></div>
+  <div class="thanks" id="thanks" hidden>AITÄH!</div>
 </main>
 
 <script>
@@ -76,14 +78,14 @@ const WORDS = {
 };
 
 const TEXT = {
- et:{
+ et:{thanks:"AITÄH!",
   title:"TENCU SALVESTAJA", intro:"Aita koguda programmi arendamiseks häälenäiteid",
   repeats:"Iga sõna saad öelda 2 korda",
   instruction:"Ütle sõna ühe korra loomulikult, kui põleb punane ruut.",
   consent:"Nõustun, et minu helisalvestisi kasutatakse Tencu programmi kõnetuvastuse arendamiseks ja säilitatakse Tencu Google Drive’is.",
   button:"SALVESTA SÕNA", ready:"", recording:"", sending:"", success:"", error:"Salvestamine ebaõnnestus. Proovi uuesti."
  },
- en:{
+ en:{thanks:"THANK YOU!",
   title:"TENCU RECORDER", intro:"Help collect voice samples for program development",
   repeats:"You can say each word 2 times",
   instruction:"Say the word naturally once while the square is red.",
@@ -96,6 +98,9 @@ let language="et", wordIndex=0, takeIndex=0, busy=false, completed=false;
 const $=id=>document.getElementById(id);
 function render(){
   const t=TEXT[language];
+  $("thanks").hidden=!completed;
+  $("thanks").textContent=t.thanks;
+  ["counter","word","signal","instruction","consent","record","status"].forEach(id=>$(id).hidden=completed);
   $("appTitle").textContent=t.title;
   $("intro").textContent=t.intro;
   $("repeats").textContent=t.repeats;
