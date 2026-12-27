@@ -38,7 +38,7 @@ h1{font-size:27px;letter-spacing:1px;margin:0 0 9px;font-weight:800}
 
   <h1 id="appTitle">TENCU SALVESTAJA</h1>
   <p class="intro" id="intro">Aita koguda programmi arendamiseks häälenäiteid</p>
-  <p class="repeats" id="repeats">Iga sõna saad öelda 3 korda</p>
+  <p class="repeats" id="repeats">Iga sõna saad öelda 2 korda</p>
 
   <div class="counter" id="counter">001A/049</div>
   <div class="wordbox"><div class="word" id="word">LEGO</div></div>
@@ -78,14 +78,14 @@ const WORDS = {
 const TEXT = {
  et:{
   title:"TENCU SALVESTAJA", intro:"Aita koguda programmi arendamiseks häälenäiteid",
-  repeats:"Iga sõna saad öelda 3 korda",
+  repeats:"Iga sõna saad öelda 2 korda",
   instruction:"Ütle sõna ühe korra loomulikult, kui põleb punane ruut.",
   consent:"Nõustun, et minu helisalvestisi kasutatakse Tencu programmi kõnetuvastuse arendamiseks ja säilitatakse Tencu Google Drive’is.",
   button:"SALVESTA SÕNA", ready:"", recording:"", sending:"", success:"", error:"Salvestamine ebaõnnestus. Proovi uuesti."
  },
  en:{
   title:"TENCU RECORDER", intro:"Help collect voice samples for program development",
-  repeats:"You can say each word 3 times",
+  repeats:"You can say each word 2 times",
   instruction:"Say the word naturally once while the square is red.",
   consent:"I agree that my voice recordings may be used to develop Tencu program speech recognition and stored in Tencu’s Google Drive.",
   button:"RECORD WORD", ready:"", recording:"", sending:"", success:"", error:"Recording failed. Please try again."
@@ -160,7 +160,7 @@ async function record(){
       analyser.getByteTimeDomainData(data);
       let sum=0;for(let i=0;i<data.length;i++){const x=(data[i]-128)/128;sum+=x*x}
       if(Math.sqrt(sum/data.length)>.009)hasSignal=true;
-      if(performance.now()-started>=5000){mr.stop();resolve();return}
+      if(performance.now()-started>=4000){mr.stop();resolve();return}
       raf=requestAnimationFrame(check);
     }
     raf=requestAnimationFrame(check);
@@ -181,7 +181,7 @@ async function record(){
    word:WORDS[language][wordIndex],mimeType:blob.type,data:btoa(binary),consent:"true"
   });
   takeIndex++;
-  if(takeIndex>=3){takeIndex=0;if(wordIndex===WORDS[language].length-1){completed=true}else{wordIndex++}}
+  if(takeIndex>=2){takeIndex=0;if(wordIndex===WORDS[language].length-1){completed=true}else{wordIndex++}}
  }catch(e){
   // Keep the same word/take selected so the participant can try again.
  }finally{
