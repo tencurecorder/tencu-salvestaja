@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Tencu salvestaja</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px 14px;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif}
+main{width:100%;max-width:520px;margin:0 auto;text-align:center}
+.languages{display:flex;justify-content:center;gap:10px;margin:4px 0 30px}
+.languages button{flex:1;max-width:190px;padding:12px 8px;border:1px solid #222;border-radius:4px;background:#fff;color:#111;font-size:15px;font-weight:700}
+.languages button.active{background:#ededed;outline:2px solid #222;outline-offset:1px}
+h1{font-size:27px;letter-spacing:1px;margin:0 0 9px;font-weight:800}
+.intro{font-size:16px;margin:0 0 12px}
+.repeats{font-size:15px;margin:0 0 22px}
+.counter{font-size:20px;font-weight:700;letter-spacing:.5px;margin:0 0 14px}
+.wordbox{width:100%;min-height:110px;display:flex;align-items:center;justify-content:center;padding:12px;border:1px solid #222;background:#fff;border-radius:0;margin:0 auto 13px}
+.word{font-size:clamp(28px,8vw,42px);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+.signal{width:56px;height:56px;border:1px solid #222;background:#fff;margin:0 auto 18px}
+.signal.recording{background:#e00000}
+.instruction{font-size:16px;line-height:1.35;margin:0 auto 20px;max-width:440px}
+.consent{display:flex;align-items:flex-start;gap:9px;text-align:left;font-size:13px;line-height:1.4;margin:0 auto 20px;max-width:480px}
+.consent input{width:17px;height:17px;flex:0 0 17px;margin:1px 0 0}
+#record{width:100%;max-width:360px;padding:16px 12px;border:0;border-radius:4px;background:#171717;color:#fff;font-size:17px;font-weight:800;letter-spacing:.4px}
+#record:disabled{opacity:.42}
+.status{font-size:13px;min-height:18px;margin-top:12px;color:#333}
+@media(min-width:520px){body{padding-top:28px}.languages{margin-bottom:36px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="languages">
+    <button id="etBtn" class="active" type="button">EESTI KEELES</button>
+    <button id="enBtn" type="button">ENGLISH</button>
+  </div>
+
+  <h1 id="appTitle">TENCU SALVESTAJA</h1>
+  <p class="intro" id="intro">Aita koguda programmi arendamiseks häälenäiteid</p>
+  <p class="repeats" id="repeats">Iga sõna saad öelda 3 korda</p>
+
+  <div class="counter" id="counter">001A/049</div>
+  <div class="wordbox"><div class="word" id="word">LEGO</div></div>
+  <div class="signal" id="signal" aria-label="Salvestuse märgutuli"></div>
+
+  <p class="instruction" id="instruction">Ütle sõna ühe korra loomulikult, kui põleb punane ruut.</p>
+
+  <label class="consent">
+    <input type="checkbox" id="consent">
+    <span id="consentText">Nõustun, et minu helisalvestisi kasutatakse Tencu programmi kõnetuvastuse arendamiseks ja säilitatakse Tencu Google Drive’is.</span>
+  </label>
+
+  <button id="record" type="button" disabled>SALVESTA SÕNA</button>
+  <div class="status" id="status" aria-live="polite"></div>
+</main>
+
+<script>
+const UPLOAD_URL = "https://script.google.com/macros/s/AKfycbwj8SfKVh-7EOHUDN6J4jCJ1gUJ-8ykMb9_F00YDz8DNwRxz293_zHKNIgFRpTDqjc/exec";
+
+const WORDS = {
+  et: [
+    "Lego","Kaka","Vikerkaar","Kuld","Kuldne","Hõbe","Hõbedane","Tuktik","Tuk tik",
+    "violett","violetne","bordoo","purpur","magenta","tsüaan","türkiis",
+    "hall","beež","roosa","lilla","pruun","oranž","kollane","sinine","roheline","punane","valge","must",
+    "tume","hele","erk","tuhm","tuhmim","erksam","heledam","tumedam",
+    "rohepunane","punaroheline","mustvalge","kollakaspunane","punakaskollane","sinivalge","sinimust","rohevalge","punakollane","rohesinine","siniroheline","roosahall","siniroosa"
+  ],
+  en: [
+    "Lego","Brown (Kaka)","Rainbow","Gold","Golden","Silver","Silvery","Tuktik","Tuk tik",
+    "Violet","Violet","Burgundy","Purple","Magenta","Cyan","Turquoise",
+    "Gray","Beige","Pink","Purple","Brown","Orange","Yellow","Blue","Green","Red","White","Black",
+    "Dark","Light","Bright","Dull","Duller","Brighter","Lighter","Darker",
+    "Green-red","Red-green","Black and white","Yellowish red","Reddish yellow","Blue and white","Blue-black","Green and white","Red-yellow","Green-blue","Blue-green","Pink-gray","Blue-pink"
+  ]
+};
+
+const TEXT = {
+ et:{
+  title:"TENCU SALVESTAJA", intro:"Aita koguda programmi arendamiseks häälenäiteid",
+  repeats:"Iga sõna saad öelda 3 korda",
+  instruction:"Ütle sõna ühe korra loomulikult, kui põleb punane ruut.",
+  consent:"Nõustun, et minu helisalvestisi kasutatakse Tencu programmi kõnetuvastuse arendamiseks ja säilitatakse Tencu Google Drive’is.",
+  button:"SALVESTA SÕNA", ready:"", recording:"", sending:"", success:"", error:"Salvestamine ebaõnnestus. Proovi uuesti."
+ },
+ en:{
+  title:"TENCU RECORDER", intro:"Help collect voice samples for program development",
+  repeats:"You can say each word 3 times",
+  instruction:"Say the word naturally once while the square is red.",
+  consent:"I agree that my voice recordings may be used to develop Tencu program speech recognition and stored in Tencu’s Google Drive.",
+  button:"RECORD WORD", ready:"", recording:"", sending:"", success:"", error:"Recording failed. Please try again."
+ }
+};
+
+let language="et", wordIndex=0, takeIndex=0, busy=false, completed=false;
+const $=id=>document.getElementById(id);
+function render(){
+  const t=TEXT[language];
+  $("appTitle").textContent=t.title;
+  $("intro").textContent=t.intro;
+  $("repeats").textContent=t.repeats;
+  $("instruction").textContent=t.instruction;
+  $("consentText").textContent=t.consent;
+  $("record").textContent=t.button;
+  $("word").textContent=WORDS[language][wordIndex];
+  $("counter").textContent=String(wordIndex+1).padStart(3,"0")+String.fromCharCode(65+takeIndex)+"/"+String(WORDS[language].length).padStart(3,"0");
+  $("etBtn").classList.toggle("active",language==="et");
+  $("enBtn").classList.toggle("active",language==="en");
+  $("record").disabled=busy||completed||!$("consent").checked;
+  $("signal").classList.remove("recording");
+}
+$("etBtn").onclick=()=>{if(busy)return;language="et";wordIndex=0;takeIndex=0;completed=false;render()};
+$("enBtn").onclick=()=>{if(busy)return;language="en";wordIndex=0;takeIndex=0;completed=false;render()};
+$("consent").onchange=render;
+
+function chooseMime(){
+ const types=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"];
+ return types.find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x))||"";
+}
+function upload(payload){
+ return new Promise((resolve,reject)=>{
+  const frame=document.createElement("iframe");
+  frame.name="tencu_upload_"+Date.now();
+  frame.style.display="none";
+  document.body.appendChild(frame);
+  const form=document.createElement("form");
+  form.method="POST";form.action=UPLOAD_URL;form.target=frame.name;form.style.display="none";
+  Object.entries(payload).forEach(([k,v])=>{const input=document.createElement("input");input.type="hidden";input.name=k;input.value=String(v);form.appendChild(input)});
+  document.body.appendChild(form);
+  let submitted=false,finished=false;
+  frame.addEventListener("load",()=>{if(submitted&&!finished){finished=true;resolve();setTimeout(()=>{form.remove();frame.remove()},500)}});
+  submitted=true;form.submit();
+  setTimeout(()=>{if(!finished){finished=true;form.remove();frame.remove();reject(new Error("timeout"))}},30000);
+ });
+}
+async function record(){
+ if(busy)return;
+ if(!UPLOAD_URL.startsWith("https://script.google.com/")){return}
+ if(!$("consent").checked)return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return;
+ busy=true;render();
+ let stream=null,ctx=null,raf=0;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  const mime=chooseMime();
+  const mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  const chunks=[];
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const stopped=new Promise(resolve=>mr.onstop=resolve);
+  ctx=new(window.AudioContext||window.webkitAudioContext)();
+  const analyser=ctx.createAnalyser();analyser.fftSize=512;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const data=new Uint8Array(analyser.fftSize);
+  let hasSignal=false;
+  mr.start(100);
+  $("signal").classList.add("recording");
+  const started=performance.now();
+  await new Promise(resolve=>{
+    function check(){
+      analyser.getByteTimeDomainData(data);
+      let sum=0;for(let i=0;i<data.length;i++){const x=(data[i]-128)/128;sum+=x*x}
+      if(Math.sqrt(sum/data.length)>.009)hasSignal=true;
+      if(performance.now()-started>=5000){mr.stop();resolve();return}
+      raf=requestAnimationFrame(check);
+    }
+    raf=requestAnimationFrame(check);
+  });
+  await stopped;
+  cancelAnimationFrame(raf);
+  stream.getTracks().forEach(x=>x.stop());stream=null;
+  await ctx.close();ctx=null;
+  $("signal").classList.remove("recording");
+  const blob=new Blob(chunks,{type:mr.mimeType||"audio/webm"});
+  if(!hasSignal||blob.size<1000)throw new Error("silent");
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  let binary="";for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+  const participant="tencu_guest";
+  await upload({
+   participant,language,group:wordIndex<9?1:wordIndex<16?2:wordIndex<28?3:wordIndex<36?4:5,
+   wordNumber:wordIndex+1,take:String.fromCharCode(65+takeIndex),
+   word:WORDS[language][wordIndex],mimeType:blob.type,data:btoa(binary),consent:"true"
+  });
+  takeIndex++;
+  if(takeIndex>=3){takeIndex=0;if(wordIndex===WORDS[language].length-1){completed=true}else{wordIndex++}}
+ }catch(e){
+  // Keep the same word/take selected so the participant can try again.
+ }finally{
+  if(stream)stream.getTracks().forEach(x=>x.stop());
+  if(ctx)try{await ctx.close()}catch(_){}
+  cancelAnimationFrame(raf);
+  $("signal").classList.remove("recording");
+  busy=false;render();
+ }
+}
+$("record").onclick=record;
+render();
+</script>
+</body></html>
